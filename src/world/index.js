@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lodPass } from '../core/lod.js';
 import { Assembler } from './builder.js';
 import { BUILDINGS, STREET, SET_PIECES, GATE } from './layout.js';
 import { buildGround } from './ground.js';
@@ -151,6 +152,27 @@ export class WorldSystem {
       new THREE.Vector3(62, 26, 62)
     ).applyMatrix4(A.xform);
     this.stats = A.stats;
+
+    // Lite presets: low-poly RENDER geometry. Collision proxies are separate
+    // and untouched, so this is the same level for gameplay / multiplayer.
+    const lod = ctx.config.q.geoLod;
+    if (lod) {
+      const box = new THREE.Box3();
+      const r = lodPass(this.root, (mesh, geo) => {
+        if (mesh.parent?.name === 'world_collision') return 0;
+        if (mesh.isInstancedMesh) {
+          if (!geo.boundingBox) geo.computeBoundingBox();
+          box.copy(geo.boundingBox);
+          const s = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
+          return s * lod.prop;
+        }
+        return lod.world;
+      });
+      console.info(`[world] lite LOD ${(r.before / 1000).toFixed(0)}k -> ${(r.after / 1000).toFixed(0)}k tris`);
+      // Props stay out of the depth prepass: it is there for the ground/sky
+      // composite, and skipping ~170 small instanced draws halves its cost.
+      this.root.traverse((o) => { if (o.isInstancedMesh) o.userData.owNoPrepass = true; });
+    }
 
     const ms = performance.now() - t0;
     console.info(

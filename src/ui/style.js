@@ -632,7 +632,7 @@ const CSS = `
 .ow-row > .name { font-size: calc(11.5px * var(--k)); letter-spacing:.2em; color: var(--ink); }
 .ow-row > .val { font-family: var(--fm); font-size: calc(11px * var(--k)); color: var(--amber);
   letter-spacing:.04em; min-width: calc(46px * var(--k)); text-align:right; }
-.ow-seg { display:flex; gap:0; }
+.ow-seg { display:flex; flex-wrap:wrap; gap:0; }
 .ow-seg button {
   appearance:none; border:1px solid var(--hair); border-right:0; background:rgba(255,255,255,.03);
   color: var(--ink-2); font-family:var(--ff); font-weight:600; text-transform:uppercase;

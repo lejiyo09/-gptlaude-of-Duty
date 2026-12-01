@@ -19,6 +19,27 @@ export const UNITS = {
 };
 
 export const QUALITY_PRESETS = {
+  // Below the floor: quarter-resolution internal buffer, the smallest textures
+  // the forge makes, a token particle budget and a 1v1 duel (one AI enemy).
+  superhyperultralow: {
+    renderScale: 0.25,
+    maxPixelRatio: 1,
+    shadows: false,
+    shadowMapSize: 512,
+    cascades: 1,
+    shadowDistance: 20,
+    prepass: true,
+    taa: false,
+    gtao: false,
+    ssr: false,
+    volumetrics: false,
+    motionBlur: false,
+    bloom: false,
+    anisotropy: 1,
+    particleBudget: 150,
+    decalBudget: 8,
+    teamSize: 1,
+  },
   // The floor. Everything `potato` drops, plus: a third-resolution internal
   // buffer, smaller textures, half of potato's particles and 2v2.
   // (A shorter far plane was tried and breaks the sky/ground composite, which

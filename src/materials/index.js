@@ -54,8 +54,8 @@ export class MaterialSystem {
     this._anisotropy = q?.anisotropy ?? 8;
     // Texture budget scales with the quality preset; 1K is the reference.
     const ql = ctx?.config?.quality;
-    this._quality = ql === 'potato' ? 0.5 : ql === 'low' ? 0.5 : ql === 'medium' ? 0.75 : 1;
-    SHADER_OPTS.lite = ql === 'potato';
+    this._quality = ql === 'ultralow' ? 0.35 : ql === 'potato' ? 0.5 : ql === 'low' ? 0.5 : ql === 'medium' ? 0.75 : 1;
+    SHADER_OPTS.lite = ql === 'potato' || ql === 'ultralow';
     this._tryBuild();
   }
 

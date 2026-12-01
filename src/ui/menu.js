@@ -1,6 +1,6 @@
 import { el, setText, setStyle, clamp, damp, ease } from './util.js';
 
-const PRESETS = ['potato', 'low', 'medium', 'high', 'ultra'];
+const PRESETS = ['ultralow', 'potato', 'low', 'medium', 'high', 'ultra'];
 
 /**
  * Pause / settings menu.

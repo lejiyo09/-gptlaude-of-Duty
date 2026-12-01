@@ -34,6 +34,11 @@ const config = createConfig({
   deterministic: capture,
   mode: params.get('mode') ?? 'tdm',
 });
+// Dev: override single preset fields, e.g. ?qset=prepass:1,shadows:0
+for (const kv of (params.get('qset') ?? '').split(',').filter(Boolean)) {
+  const [k, v] = kv.split(':');
+  config.q[k] = v === '1' ? true : v === '0' ? false : Number.isFinite(+v) ? +v : v;
+}
 
 const canvas = document.getElementById('game');
 

@@ -19,10 +19,35 @@ export const UNITS = {
 };
 
 export const QUALITY_PRESETS = {
+  // The floor. Everything `potato` drops, plus: a third-resolution internal
+  // buffer, smaller textures, half of potato's particles and 2v2.
+  // (A shorter far plane was tried and breaks the sky/ground composite, which
+  // reconstructs depth against the engine's 1200 m far plane.)
+  ultralow: {
+    renderScale: 0.35,
+    maxPixelRatio: 1,
+    shadows: false,
+    shadowMapSize: 512,
+    cascades: 1,
+    shadowDistance: 20,
+    // The depth/normal prepass stays ON: the sky/fog composite and the ground
+    // shading read it, and without it the whole street floor renders as fog.
+    prepass: true,
+    taa: false,
+    gtao: false,
+    ssr: false,
+    volumetrics: false,
+    motionBlur: false,
+    bloom: false,
+    anisotropy: 1,
+    particleBudget: 300,
+    decalBudget: 16,
+    teamSize: 2,
+  },
   // Below `low`, for 4-thread / 4 GB laptops (Celeron N5100 Chromebooks).
   // Same world, same assets: what goes is per-frame GPU work — half-res
-  // internal buffer at 1x pixel ratio, no sun shadow pass, no depth/normal
-  // prepass, no bloom — plus 3v3 instead of 4v4 so there are fewer skinned
+  // internal buffer at 1x pixel ratio, no sun shadow pass, no bloom, no
+  // parallax — plus 3v3 instead of 4v4 so there are fewer skinned
   // soldiers to animate.
   potato: {
     renderScale: 0.5,
@@ -31,7 +56,9 @@ export const QUALITY_PRESETS = {
     shadowMapSize: 512,
     cascades: 1,
     shadowDistance: 25,
-    prepass: false,
+    // The depth/normal prepass stays ON: the sky/fog composite and the ground
+    // shading read it, and without it the whole street floor renders as fog.
+    prepass: true,
     taa: false,
     gtao: false,
     ssr: false,

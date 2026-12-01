@@ -17,7 +17,7 @@ import { createComposite, createFxaa, createDebug, createViewComposite } from '.
 import { buildFallbackEnvironment } from './env.js';
 import { RenderProbeScene } from './probe.js';
 
-const QUALITY_LEVEL = { potato: 0, low: 0, medium: 1, high: 2, ultra: 3 };
+const QUALITY_LEVEL = { ultralow: 0, potato: 0, low: 0, medium: 1, high: 2, ultra: 3 };
 
 /**
  * Registration range at or below which a punctual light counts as a room/street
@@ -226,6 +226,10 @@ export class RenderSystem {
     // see `depthTexture === null` (fx then skips its soft-particle fade).
     this.needsPrepass = q.prepass !== false;
     if (q.shadows === false) this.csm.enabled = false;
+    if (q.farClip) {
+      ctx.camera.far = q.farClip;
+      ctx.camera.updateProjectionMatrix();
+    }
 
     this.hdrRt = null;
     this.viewRt = null;

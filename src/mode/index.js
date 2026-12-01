@@ -160,6 +160,13 @@ export class ModeSystem {
       const base = this.bases[team][k % this.bases[team].length];
       const a = this.rng.range(0, Math.PI * 2), r = this.rng.range(0.5, 3.5);
       const p = this._v2.set(base.x + Math.cos(a) * r, base.y, base.z + Math.sin(a) * r);
+      // Snap onto the walkable nav grid so nobody spawns on a crate, inside a
+      // prop or up on an awning.
+      const g = this.ai.grid;
+      if (g) {
+        const ci = g.nearest(p.x, p.z, base.y, 6, 1.4);
+        if (ci >= 0) p.set(g.worldX(ci % g.nx), g.floor[ci], g.worldZ((ci / g.nx) | 0));
+      }
       let d = 60;
       for (const e of enemies) d = Math.min(d, e.distanceTo(p));
       const s = d + this.rng.float();

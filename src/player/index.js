@@ -675,7 +675,9 @@ export class PlayerSystem {
    */
   respawnAt(pos, yaw = 0) {
     this.health.reset(true);
-    const gy = this.physics.groundHeight(pos.x, pos.z, pos.y + 6);
+    // Probe from just above the given floor, not 6 m up: from 6 m the ray finds
+    // awnings and balconies first and the player respawned on a roof.
+    const gy = this.physics.groundHeight(pos.x, pos.z, pos.y + 1.2);
     const feetY = Number.isFinite(gy) ? gy + 0.03 : pos.y;
     this.movement.yaw = yaw;
     this.movement.pitch = 0;

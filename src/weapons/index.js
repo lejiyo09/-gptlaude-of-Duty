@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { lodPass } from '../core/lod.js';
+import { lodPass, mergeStaticChildren } from '../core/lod.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../core/rng.js';
 import { WeaponMaterials, ENV_OCCLUSION } from './materials.js';
 import { Viewmodel } from './viewmodel.js';
@@ -183,6 +184,9 @@ export class WeaponSystem {
       const r = lodPass(ctx.viewScene, () => lod.view);
       tris = r.after;
       console.info(`[weapons] lite LOD ${(r.before / 1000).toFixed(0)}k -> ${(r.after / 1000).toFixed(0)}k tris`);
+      // ...and fold same-material sibling parts into one draw each.
+      const mm = mergeStaticChildren(ctx.viewScene, mergeGeometries);
+      console.info(`[weapons] lite merge ${mm.before} meshes -> ${mm.after}`);
     }
     this.stats = { tris, drawCalls: 0, live: 0, fired: 0 };
     console.info(

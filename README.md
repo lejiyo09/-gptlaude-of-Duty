@@ -25,7 +25,7 @@ R reload, Shift sprint, Ctrl crouch, Space jump, Q/E lean, Esc release.
 - 죽으면 5초 뒤 아군 기지에서 재배치 (탄약 보충)
 - 아군 머리 위 파란 화살표, 미니맵 파란 점 = 아군 / 빨간 점 = 총을 쏜 적
 - **Tab** 스코어보드 · 아군 사격 피해 없음
-- 그래픽: 4스레드 이하 기기(크롬북)는 자동으로 `low`, 나머지는 `medium`. Esc 메뉴에서 바꾸거나 주소 뒤에 `?q=ultra`
+- 그래픽: 4스레드 이하 기기(크롬북)는 자동으로 `ultralow`, 나머지는 `medium`. Esc 메뉴에서 바꾸거나 주소 뒤에 `?q=ultra`
 - 원래 자유 모드: 주소 뒤에 `?mode=free`
 
 GitHub Pages로 배포돼요 (`.github/workflows/pages.yml`, main에 push하면 자동 빌드).

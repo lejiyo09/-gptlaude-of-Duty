@@ -17,7 +17,7 @@ import { createComposite, createFxaa, createDebug, createViewComposite } from '.
 import { buildFallbackEnvironment } from './env.js';
 import { RenderProbeScene } from './probe.js';
 
-const QUALITY_LEVEL = { low: 0, medium: 1, high: 2, ultra: 3 };
+const QUALITY_LEVEL = { potato: 0, low: 0, medium: 1, high: 2, ultra: 3 };
 
 /**
  * Registration range at or below which a punctual light counts as a room/street
@@ -222,7 +222,10 @@ export class RenderSystem {
 
     // Always on: depthTexture/velocityTexture are part of the public contract
     // (soft particles, SSR, motion blur) even when our own effects are off.
-    this.needsPrepass = true;
+    // ...except on `potato`, where the whole MRT pass is dropped and consumers
+    // see `depthTexture === null` (fx then skips its soft-particle fade).
+    this.needsPrepass = q.prepass !== false;
+    if (q.shadows === false) this.csm.enabled = false;
 
     this.hdrRt = null;
     this.viewRt = null;
@@ -866,7 +869,7 @@ export class RenderSystem {
   // ==========================================================================
 
   resize(w, h, ctx) {
-    const pr = Math.min(globalThis.devicePixelRatio || 1, 1.5);
+    const pr = Math.min(globalThis.devicePixelRatio || 1, this.q.maxPixelRatio ?? 1.5);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
 
@@ -924,7 +927,7 @@ export class RenderSystem {
     this.composite.uniforms.uResolution.value.set(rw, rh);
     if (this.fxaa) this.fxaa.uniforms.uTexel.value.set(1 / rw, 1 / rh);
 
-    this.depthTexture = this.gbuffer.depthTexture;
+    this.depthTexture = this.needsPrepass ? this.gbuffer.depthTexture : null;
     this.velocityTexture = this.gbuffer.velocityTexture;
     this.normalTexture = this.gbuffer.normalTexture;
 

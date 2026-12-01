@@ -63,6 +63,8 @@ const CSS = `
 .tdm-board button { pointer-events:auto; margin-top:18px; font: inherit; font-size:18px; letter-spacing:.2em;
   padding:10px 26px; min-height:44px; background: var(--amber); color:#121212; border:0; cursor:pointer; text-shadow:none; font-weight:700; }
 .tdm-board button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+.tdm-fps { position:absolute; right:10px; bottom:6px; font-size:12px; letter-spacing:.12em;
+  color: rgba(214,227,234,.55); font-variant-numeric: tabular-nums; }
 .tdm-intro { position:absolute; left:50%; top:30%; transform:translateX(-50%); text-align:center;
   opacity:0; transition: opacity .5s; }
 .tdm-intro.on { opacity:1; }
@@ -216,6 +218,7 @@ export class ModeSystem {
     this.timeLeft = MATCH_TIME;
     this.me.kills = this.me.deaths = 0;
     this.roster = [this.me];
+    const TEAM_SIZE = this.ctx.config.q.teamSize ?? 4;
     ALLY.names.slice(0, TEAM_SIZE - 1).forEach((name, i) =>
       this.roster.push({ name, team: 0, kills: 0, deaths: 0, variant: ALLY.variants[i % ALLY.variants.length] }));
     ENEMY.names.slice(0, TEAM_SIZE).forEach((name, i) =>
@@ -377,6 +380,14 @@ export class ModeSystem {
 
   lateUpdate(dt, ctx) {
     if (this.disabled) return;
+    // frame counter (bottom-right) so the preset can be judged on the real machine
+    this._fpsN++;
+    const now = performance.now();
+    if (now - this._fpsT > 500) {
+      this.dom.fps.textContent = `${Math.round((this._fpsN * 1000) / (now - this._fpsT))} FPS · ${ctx.config.quality.toUpperCase()}`;
+      this._fpsN = 0;
+      this._fpsT = now;
+    }
     this._updateMarkers(ctx);
     if (this._introT > 0) {
       this._introT -= dt;
@@ -424,7 +435,7 @@ export class ModeSystem {
       return e;
     };
     const marks = [];
-    for (let i = 0; i < TEAM_SIZE; i++) {
+    for (let i = 0; i < 4; i++) {
       const el = mk('div', 'tdm-mark', root);
       mk('i', null, el);
       const label = mk('span', null, el, '');
@@ -437,7 +448,10 @@ export class ModeSystem {
     const deadT = mk('div', 't', dead, '');
     const board = mk('div', 'tdm-board', root);
     const intro = mk('div', 'tdm-intro', root);
-    this.dom = { root, style, marks, dead, deadName, deadT, board, intro };
+    const fps = mk('div', 'tdm-fps', root, '');
+    this.dom = { root, style, marks, dead, deadName, deadT, board, intro, fps };
+    this._fpsN = 0;
+    this._fpsT = performance.now();
   }
 
   _intro(title, sub) {

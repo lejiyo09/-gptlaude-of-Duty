@@ -26,9 +26,9 @@ const capture = params.get('capture') === '1';
 const lockstep = capture && params.get('lockstep') === '1';
 
 // Default preset by machine class: a 4-thread laptop (Chromebook) starts on
-// `low`, anything bigger on `medium`. `?q=ultra` etc. still overrides, and the
+// `potato`, anything bigger on `medium`. `?q=ultra` etc. still overrides, and the
 // pause menu can change it live.
-const autoQuality = (navigator.hardwareConcurrency ?? 4) <= 4 ? 'low' : 'medium';
+const autoQuality = (navigator.hardwareConcurrency ?? 4) <= 4 ? 'potato' : 'medium';
 const config = createConfig({
   quality: params.get('q') ?? (capture ? 'ultra' : autoQuality),
   deterministic: capture,

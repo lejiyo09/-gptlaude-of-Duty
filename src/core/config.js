@@ -19,6 +19,30 @@ export const UNITS = {
 };
 
 export const QUALITY_PRESETS = {
+  // Below `low`, for 4-thread / 4 GB laptops (Celeron N5100 Chromebooks).
+  // Same world, same assets: what goes is per-frame GPU work — half-res
+  // internal buffer at 1x pixel ratio, no sun shadow pass, no depth/normal
+  // prepass, no bloom — plus 3v3 instead of 4v4 so there are fewer skinned
+  // soldiers to animate.
+  potato: {
+    renderScale: 0.5,
+    maxPixelRatio: 1,
+    shadows: false,
+    shadowMapSize: 512,
+    cascades: 1,
+    shadowDistance: 25,
+    prepass: false,
+    taa: false,
+    gtao: false,
+    ssr: false,
+    volumetrics: false,
+    motionBlur: false,
+    bloom: false,
+    anisotropy: 2,
+    particleBudget: 600,
+    decalBudget: 32,
+    teamSize: 3,
+  },
   low: {
     renderScale: 0.72,
     shadowMapSize: 1024,

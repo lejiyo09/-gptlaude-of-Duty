@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TextureForge } from './generator.js';
 import { LIBRARY, resolveName } from './library.js';
-import { extendMaterial, DEFAULT_PARAMS } from './shader.js';
+import { extendMaterial, DEFAULT_PARAMS, SHADER_OPTS } from './shader.js';
 import { bakeMasks, setMask } from './masks.js';
 
 /**
@@ -53,8 +53,9 @@ export class MaterialSystem {
     const q = ctx?.config?.q;
     this._anisotropy = q?.anisotropy ?? 8;
     // Texture budget scales with the quality preset; 1K is the reference.
-    this._quality =
-      ctx?.config?.quality === 'low' ? 0.5 : ctx?.config?.quality === 'medium' ? 0.75 : 1;
+    const ql = ctx?.config?.quality;
+    this._quality = ql === 'potato' ? 0.5 : ql === 'low' ? 0.5 : ql === 'medium' ? 0.75 : 1;
+    SHADER_OPTS.lite = ql === 'potato';
     this._tryBuild();
   }
 

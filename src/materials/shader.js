@@ -788,6 +788,9 @@ function col(v) {
  * @param {object} p        merged parameters (see DEFAULT_PARAMS)
  * @param {object} shared   { detailNormal, macro }
  */
+/** Global shader switches, set once by MaterialSystem.init before any material exists. */
+export const SHADER_OPTS = { lite: false };
+
 export function extendMaterial(material, p, shared) {
   // Mesh-UV mode treats `scale` as a repeat count; projected modes treat it as
   // metres per tile.
@@ -845,11 +848,14 @@ export function extendMaterial(material, p, shared) {
   };
 
   const defines = {};
+  const lite = SHADER_OPTS.lite;
   if (p.uvMode === 'triplanar') defines.OW_TRIPLANAR = '';
   else if (p.uvMode === 'mesh') defines.OW_MESH_UV = '';
   if (p.localSpace) defines.OW_OBJECT_SPACE = '';
-  if (p.parallax > 0 && p.uvMode !== 'triplanar') defines.OW_PARALLAX = '';
-  if (p.detile > 0 && p.uvMode !== 'triplanar') defines.OW_DETILE = '';
+  // `lite` (potato preset) drops the per-pixel ray march and the detiling
+  // second fetch — the two loops that dominate fill cost on an integrated GPU.
+  if (!lite && p.parallax > 0 && p.uvMode !== 'triplanar') defines.OW_PARALLAX = '';
+  if (!lite && p.detile > 0 && p.uvMode !== 'triplanar') defines.OW_DETILE = '';
   if (p.weather[0] > 0 || p.weather[1] > 0 || p.weather[2] > 0) defines.OW_WEATHER = '';
   if ((p.patch?.[0] ?? 0) > 0) defines.OW_PATCH = '';
   if ((p.cloth?.[0] ?? 0) > 0 || (p.cloth?.[1] ?? 1) < 1) defines.OW_CLOTH = '';

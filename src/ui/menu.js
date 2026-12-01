@@ -1,6 +1,6 @@
 import { el, setText, setStyle, clamp, damp, ease } from './util.js';
 
-const PRESETS = ['low', 'medium', 'high', 'ultra'];
+const PRESETS = ['potato', 'low', 'medium', 'high', 'ultra'];
 
 /**
  * Pause / settings menu.
@@ -133,6 +133,14 @@ export class PauseMenu {
   }
 
   setQuality(name) {
+    // Most of the pipeline (shadow maps, prepass, render targets, team size) is
+    // built once at boot, so a preset only takes full effect after a reload.
+    if (!this.ctx.config.deterministic && name !== this.ctx.config.quality) {
+      const url = new URL(location.href);
+      url.searchParams.set('q', name);
+      location.replace(url.toString());
+      return;
+    }
     try {
       this.ctx.config.setQuality(name);
       this.ctx.events.emit('ui:quality', { quality: name });

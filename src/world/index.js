@@ -191,6 +191,17 @@ export class WorldSystem {
   _addLights(A) {
     this.bulbs = [];
     this.lamps = [];
+    // Lite presets: no practical lights and no ballast. Three unrolls one loop
+    // iteration per point light into EVERY lit shader, so 20 slots made each
+    // program huge — the single largest boot cost on a Chromebook (no parallel
+    // shader compile) and a per-pixel cost all game long.
+    this._slots = this.ctx.config.q.worldLights === false ? 0 : LIGHT_SLOTS;
+    if (this._slots === 0) {
+      this.lampLens = A.mat('lamp_lens');
+      this._lampMix = -1;
+      this._addBallast();
+      return;
+    }
 
     for (const b of A.interiorLights.slice(0, 20)) {
       // A bare 60 W bulb in an unlit room: the only thing separating an interior
@@ -250,7 +261,7 @@ export class WorldSystem {
    */
   _addBallast() {
     this._ballast = [];
-    for (let i = 0; i < LIGHT_SLOTS + 4; i++) {
+    for (let i = 0; i < (this._slots ? this._slots + 4 : 0); i++) {
       const l = new THREE.PointLight(0x000000, 0, 0.01, 2);
       l.name = `world_light_ballast_${i}`;
       l.castShadow = false;
@@ -264,7 +275,7 @@ export class WorldSystem {
     /** Point lights in the scene that are NOT ballast; refreshed periodically. */
     this._pointLights = [];
     this._pointLightsFrame = -1e9;
-    this._lightTarget = LIGHT_SLOTS;
+    this._lightTarget = this._slots ?? LIGHT_SLOTS;
     this._lightRanges = new Map(); // light -> the cull radius `render` gave it
     this._camPos = new THREE.Vector3();
     this._collectPointLight = (o) => {

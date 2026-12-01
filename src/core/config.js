@@ -42,6 +42,8 @@ export const QUALITY_PRESETS = {
     // low-poly render geometry (src/core/lod.js): prop cell = fraction of the
     // prop's size, world/view cells in metres
     geoLod: { prop: 0.16, world: 0.12, view: 0.008 },
+    worldLights: false, // no lamp/bulb point lights (see src/world _addLights)
+    fxLights: 2,
   },
   // The floor. Everything `potato` drops, plus: a third-resolution internal
   // buffer, smaller textures, half of potato's particles and 2v2.
@@ -68,6 +70,8 @@ export const QUALITY_PRESETS = {
     decalBudget: 16,
     teamSize: 2,
     geoLod: { prop: 0.11, world: 0.07, view: 0.005 },
+    worldLights: false,
+    fxLights: 2,
   },
   // Below `low`, for 4-thread / 4 GB laptops (Celeron N5100 Chromebooks).
   // Same world, same assets: what goes is per-frame GPU work — half-res

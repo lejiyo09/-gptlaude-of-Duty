@@ -677,8 +677,11 @@ export class RenderSystem {
         ctx.scene.background = null;
         this._hideList(this._hide, this._nHide);
         this._hideList(this._noShadow, this._nNoShadow);
-        this.csm.update(camera, this.sunDir, this.settings.sunSoftness);
-        this.csm.render(renderer, ctx.scene, this._draw, this._nDraw);
+        // No sun shadow pass on the lite presets: do not compile its programs.
+        if (this.csm.enabled) {
+          this.csm.update(camera, this.sunDir, this.settings.sunSoftness);
+          this.csm.render(renderer, ctx.scene, this._draw, this._nDraw);
+        }
         this._showList(this._noShadow, this._nNoShadow);
         this.gbuffer.render(
           renderer,

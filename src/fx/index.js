@@ -110,7 +110,7 @@ export class FxSystem {
     });
     this._hazeOff = this.render?.registerPass?.(this.hazeSys.pass) ?? null;
 
-    this.lights = new LightPool(ctx.scene, 4);
+    this.lights = new LightPool(ctx.scene, ctx.config.q.fxLights ?? 4);
     if (this.render?.addLight) this.lights.register(this.render);
     /** Mirrored pool inside viewScene; built with the view layers on first use. */
     this.viewLights = null;
@@ -236,7 +236,7 @@ export class FxSystem {
     // once and left at zero between shots: the shader permutation count has to
     // stay constant or every weapon material recompiles mid-firefight.
     if (!this.viewLights) {
-      this.viewLights = new LightPool(this.ctx.viewScene, 2);
+      this.viewLights = new LightPool(this.ctx.viewScene, Math.min(2, this.ctx.config.q.fxLights ?? 2));
       // NOT registered with render.addLight: that budgets/culls against world
       // positions, and these live in view space.
     }

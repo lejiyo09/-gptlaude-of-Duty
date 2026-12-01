@@ -856,9 +856,11 @@ export function extendMaterial(material, p, shared) {
   // second fetch — the two loops that dominate fill cost on an integrated GPU.
   if (!lite && p.parallax > 0 && p.uvMode !== 'triplanar') defines.OW_PARALLAX = '';
   if (!lite && p.detile > 0 && p.uvMode !== 'triplanar') defines.OW_DETILE = '';
-  if (p.weather[0] > 0 || p.weather[1] > 0 || p.weather[2] > 0) defines.OW_WEATHER = '';
-  if ((p.patch?.[0] ?? 0) > 0) defines.OW_PATCH = '';
-  if ((p.cloth?.[0] ?? 0) > 0 || (p.cloth?.[1] ?? 1) < 1) defines.OW_CLOTH = '';
+  // Lite also drops the weathering, patch and cloth layers: fewer, smaller
+  // programs to compile at boot and fewer texture fetches per pixel.
+  if (!lite && (p.weather[0] > 0 || p.weather[1] > 0 || p.weather[2] > 0)) defines.OW_WEATHER = '';
+  if (!lite && (p.patch?.[0] ?? 0) > 0) defines.OW_PATCH = '';
+  if (!lite && ((p.cloth?.[0] ?? 0) > 0 || (p.cloth?.[1] ?? 1) < 1)) defines.OW_CLOTH = '';
   if ((p.macroRelief ?? 0) > 0) defines.OW_MACRO_RELIEF = '';
   if (p.vertexMasks) defines.OW_VCOL_MASKS = '';
   if (p.alphaMask) defines.OW_ALPHA_MASK = '';

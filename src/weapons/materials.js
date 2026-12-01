@@ -639,7 +639,7 @@ export const WEAPON_MATERIALS = {
       ...BASE,
       // Warm the baked weave as well as the tint: a cool-grey base modulated by
       // a warm tint still reads grey wherever the weave is light.
-      bake: { seed: 401, tintA: 0x453a30, tintB: 0x2a2320, size: 512 },
+      bake: { seed: 401, tintA: 0x8c7b60, tintB: 0x6b5c47, size: 512 },
       scale: 0.032,
       /**
        * MEASURED WITH A LIVE UNIFORM SWEEP, and this is the single most important
@@ -681,7 +681,7 @@ export const WEAPON_MATERIALS = {
        * the gun instead of separating from it. A glove and a combat shirt are the
        * same kit at the same wash; 0.19 lands the shell ~0.35 stop under the
        * sleeve, which is the interval the original note asked for. */
-      tint: c(0.19, 0.155, 0.127),
+      tint: c(0.27, 0.235, 0.19), // tan glove: separates from the black gun and the green sleeve
       // 0.9+ is non-negotiable: a glove has no gloss lobe at all. The floor
       // stops the fabric ORM dipping into anything that could catch a highlight.
       roughness: [0.92, 0.06, 0.78],
@@ -743,7 +743,7 @@ export const WEAPON_MATERIALS = {
       // rather than as bolted-on plate. Recalibrated with the shell (see `glove`):
       // 0.20 -> 0.072 lands the TPR at ~0.0024 linear, half a stop under the
       // glove's 0.0051 — the same interval as before, at a readable exposure.
-      tint: c(0.118, 0.095, 0.08),
+      tint: c(0.07, 0.068, 0.066), // charcoal knuckle/palm pads
       roughness: [1.0, 0.0, 0.78],
       /**
        * 1.3 -> 0.7. At 1.3 the rubber surface's own relief was deep enough that
@@ -778,12 +778,12 @@ export const WEAPON_MATERIALS = {
     'fabric',
     {
       ...BASE,
-      bake: { seed: 401, tintA: 0x453a30, tintB: 0x2a2320, size: 512 },
+      bake: { seed: 401, tintA: 0x6b5c47, tintB: 0x4f4434, size: 512 },
       scale: 0.02,
       // 1.85x the recalibrated shell (0.115): a seam is a doubled, proud,
       // dye-worn edge, and at 1-3 px wide it needs more separation than 1.4x to
       // survive the AA filter. Same warm ratio as the shell.
-      tint: c(0.35, 0.286, 0.234),
+      tint: c(0.3, 0.26, 0.21),
       roughness: [0.9, 0.06, 0.74],
       normalStrength: 1.0,
       detail: [24, 0.6, 0.45, 5],
@@ -815,7 +815,7 @@ export const WEAPON_MATERIALS = {
     'fabric',
     {
       ...BASE,
-      bake: { seed: 503, tintA: 0x6e6047, tintB: 0x4c4231, size: 512 },
+      bake: { seed: 503, tintA: 0x5a6148, tintB: 0x3b4131, size: 512 },
       // 0.09 -> 0.05: a 50 mm ripstop tile. At 0.09 the base weave was 2.2 px at
       // the distance the support forearm actually sits (0.38-0.5 m) and read as
       // one flat value; the detail layer below carries the thread, this carries
@@ -829,7 +829,7 @@ export const WEAPON_MATERIALS = {
        * garment than the gloves and it is the thing that should read as the
        * warmest object on the rig.
        */
-      tint: c(0.16, 0.152, 0.138),
+      tint: c(0.15, 0.165, 0.14), // ranger green (coyote read as wood under the warm sun)
       roughness: [0.95, 0.05, 0.8],
       normalStrength: 1.45,
       // ~6 mm ripstop grid at this tile, at full amplitude on both albedo and
@@ -852,7 +852,7 @@ export const WEAPON_MATERIALS = {
         physical: true,
         sheen: 0.09,
         sheenRoughness: 0.96,
-        sheenColor: 0x38301f,
+        sheenColor: 0x2c3324,
         // 0.4 -> 0.14, with the rest of the viewmodel. Ripstop is ~0.016.
         specularIntensity: 0.14,
       },

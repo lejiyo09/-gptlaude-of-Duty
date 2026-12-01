@@ -357,18 +357,23 @@ function buildSleeve(material, len, r0, r1, opts = {}) {
       [-0.004, r0 * 0.82],
       [-0.006, r0 * 0.98],
       [0.004, r0],
-      [len * 0.16, r0 * 1.03],
-      [len * 0.34, r0 * 0.9],
-      [len * 0.52, (r0 + r1) * 0.5],
-      [len * 0.72, r1 * 1.1],
-      [len - 0.016, r1 * 1.0],
-      [len - 0.005, r1 * 1.07],
+      // Baggier than a tube: a shirt sleeve balloons below the elbow and
+      // bunches above the cuff. The old near-constant radius was what made the
+      // support forearm read as a wooden pole across the frame.
+      [len * 0.12, r0 * 1.07],
+      [len * 0.3, r0 * 0.95],
+      [len * 0.5, (r0 + r1) * 0.53],
+      [len * 0.68, r1 * 1.16],
+      [len * 0.82, r1 * 1.24],
+      [len - 0.02, r1 * 1.2],
+      [len - 0.005, r1 * 1.1],
       [len, r1 * 0.98],
       [len + 0.003, r1 * 0.8],
       [len + 0.004, 0],
     ],
     SEG
   );
+  shell.scale(1.07, 0.92, 1); // cloth over a forearm is oval, not round
   parts.push(shell);
   // Joint mass at the far end so the two bones read as one limb.
   const joint = latheZ(
@@ -400,9 +405,10 @@ function buildSleeve(material, len, r0, r1, opts = {}) {
     // deterministic wobble, so captures stay byte-identical
     const j = Math.sin(i * 2.399 + 0.7) * 0.5 + Math.sin(i * 5.13) * 0.25;
     const r = (r0 + (r1 - r0) * t) * (1 + j * 0.06);
-    const f = ring(r * 0.985, r * (0.085 + j * 0.03), 24, 6);
-    f.rotateX(Math.PI / 2);
-    f.rotateY(j * 0.12);
+    // Deeper, tilted creases: thin parallel rings read as painted stripes.
+    const f = ring(r * 1.0, r * (0.14 + j * 0.05), 24, 6);
+    f.rotateX(Math.PI / 2 + j * 0.28);
+    f.rotateY(j * 0.34);
     f.scale(1, 0.93, 1);
     f.translate(0, 0, len * t + j * 0.004);
     parts.push(f);

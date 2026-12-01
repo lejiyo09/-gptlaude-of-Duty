@@ -425,6 +425,8 @@ export class PlayerSystem {
 
   _onExplosion(e) {
     if (!e?.position) return;
+    // Team rules: a friendly soldier's grenade never wounds the player.
+    if (e.source && e.source !== 'player' && !e.source.isPlayer && e.source.team === 0) return;
     const eye = this.ctx.camera.position;
     const r = e.radius ?? 5;
     const d = this._tmp.copy(e.position).distanceTo(eye);
@@ -665,6 +667,23 @@ export class PlayerSystem {
     this.movement.pitch = 0;
     this.movement.teleport(sp.position.x, feetY, sp.position.z);
     this.rig.reset(STANCE.stand.eye);
+  }
+
+  /**
+   * Respawn at an explicit feet position (team deathmatch). Full health,
+   * standing, pitch level, control handed back.
+   */
+  respawnAt(pos, yaw = 0) {
+    this.health.reset(true);
+    const gy = this.physics.groundHeight(pos.x, pos.z, pos.y + 6);
+    const feetY = Number.isFinite(gy) ? gy + 0.03 : pos.y;
+    this.movement.yaw = yaw;
+    this.movement.pitch = 0;
+    this.movement.velocity?.set?.(0, 0, 0);
+    this.movement.teleport(pos.x, feetY, pos.z);
+    this.rig.reset(STANCE.stand.eye);
+    this.controlEnabled = true;
+    this._prev.state = '';
   }
 
   /** Named states for dev overlays and future shots. */

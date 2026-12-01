@@ -12,6 +12,7 @@ import { FxSystem } from './fx/index.js';
 import { AiSystem } from './ai/index.js';
 import { UiSystem } from './ui/index.js';
 import { AudioSystem } from './audio/index.js';
+import { ModeSystem } from './mode/index.js';
 
 import { installShotApi } from './dev/shots.js';
 import { prewarm } from './core/prewarm.js';
@@ -24,9 +25,14 @@ const capture = params.get('capture') === '1';
 // free-run. See the long comment in src/dev/shots.js.
 const lockstep = capture && params.get('lockstep') === '1';
 
+// Default preset by machine class: a 4-thread laptop (Chromebook) starts on
+// `low`, anything bigger on `medium`. `?q=ultra` etc. still overrides, and the
+// pause menu can change it live.
+const autoQuality = (navigator.hardwareConcurrency ?? 4) <= 4 ? 'low' : 'medium';
 const config = createConfig({
-  quality: params.get('q') ?? 'ultra',
+  quality: params.get('q') ?? (capture ? 'ultra' : autoQuality),
   deterministic: capture,
+  mode: params.get('mode') ?? 'tdm',
 });
 
 const canvas = document.getElementById('game');
@@ -45,7 +51,8 @@ engine
   .add(FxSystem)
   .add(AiSystem)
   .add(UiSystem)
-  .add(AudioSystem);
+  .add(AudioSystem)
+  .add(ModeSystem);
 
 try {
   await engine.init();

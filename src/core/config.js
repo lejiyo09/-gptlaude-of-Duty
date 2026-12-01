@@ -91,6 +91,8 @@ export const DEFAULTS = {
   exposure: 1.0,
   /** Capture mode disables anything nondeterministic so screenshots are stable. */
   deterministic: false,
+  /** 'tdm' = team deathmatch (src/mode). Anything else = the original free-roam garrison. */
+  mode: 'tdm',
 };
 
 export function createConfig(overrides = {}) {

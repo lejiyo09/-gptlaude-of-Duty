@@ -161,7 +161,7 @@ export class AiSystem {
   _bootNav(ctx) {
     try {
       this._buildNav();
-      if (!this._navPending && (!ctx.config.deterministic || this.forcePopulate)) this.populate();
+      if (!this._navPending && ctx.config.mode !== 'tdm' && (!ctx.config.deterministic || this.forcePopulate)) this.populate();
     } catch (err) {
       this._navPending = true;
       console.warn('[ai] boot nav deferred to the first frame:', err?.message ?? err);
@@ -294,7 +294,12 @@ export class AiSystem {
     const on = (t, fn) => this._off.push(ctx.events.on(t, fn));
 
     on('weapon:fire', (e) => {
-      if (!e || !e.origin || e.weapon === 'ai_rifle') return; // ignore our own
+      if (!e || !e.origin) return;
+      if (e.weapon === 'ai_rifle') {
+        // Team deathmatch: the other side hears a rifle, its own side does not care.
+        for (const a of this.agents) if (a.alive && a.team !== e.team) a.hear(e.origin, 70);
+        return;
+      }
       // A gunshot is the loudest thing in the level: everybody hears it, and
       // anyone near the line of fire also feels suppressed by it.
       for (const a of this.agents) {
@@ -321,7 +326,12 @@ export class AiSystem {
       if (!e || !e.target || !(e.target instanceof Agent)) return;
       const a = e.target;
       if (!a.alive) return;
-      const amount = e.amount * this._falloff(e.point);
+      const src = e.source ?? 'player';
+      if (src === a) return; // own round leaving the muzzle
+      if (this.teamOf(src) === a.team) return; // no friendly fire
+      a.lastAttacker = src;
+      a.lastHitHead = !!e.headshot;
+      const amount = e.amount * this._falloff(e.point, src);
       a.applyDamage(amount, e.headshot ? 'head' : e.part ?? 'torso', e.point ?? a.position, e.incident);
       if (!a.alive) e.killed = true;
     });
@@ -334,7 +344,11 @@ export class AiSystem {
         const d = a.position.distanceTo(e.position) + 0.001;
         a.hear(e.position, 120);
         if (d > radius) continue;
+        const src = e.source ?? 'player';
+        if (src !== a && this.teamOf(src) === a.team) continue;
         if (this.phys && !this.phys.lineOfSight(e.position, a.eye, this.phys.MASK.EXPLOSION)) continue;
+        a.lastAttacker = src;
+        a.lastHitHead = false;
         const f = 1 - d / radius;
         this._v.copy(a.position).sub(e.position).normalize();
         a.suppress(1.4 * f);
@@ -349,9 +363,9 @@ export class AiSystem {
     });
   }
 
-  _falloff(point) {
+  _falloff(point, src) {
     if (!point) return 1;
-    const p = this.playerPosition(this._v2);
+    const p = src && src !== 'player' && src.position ? this._v2.copy(src.position) : this.playerPosition(this._v2);
     if (!p) return 1;
     const d = p.distanceTo(point);
     // full damage inside 22 m, tapering to 45 % by 70 m
@@ -537,6 +551,109 @@ export class AiSystem {
     return made;
   }
 
+  /* ================================================================== */
+  /* teams (team deathmatch)                                            */
+  /* ================================================================== */
+
+  /** Team of a damage source: the player and anything unattributed are team 0. */
+  teamOf(src) {
+    if (src == null || src === 'player' || src.isPlayer) return 0;
+    return src.team ?? 1;
+  }
+
+  /** Chest-height world position of a combatant (player or agent). */
+  entityChest(ent, out) {
+    if (ent === 'player') return this.playerPosition(out);
+    return out.set(ent.position.x, ent.position.y + ent.eyeHeight - 0.22, ent.position.z);
+  }
+
+  /**
+   * Pick who `agent` should be fighting: the nearest hostile it can actually
+   * see, else whoever it was already after, else the nearest hostile at all.
+   */
+  acquireTarget(agent) {
+    const eye = agent.eye;
+    const phys = this.phys;
+    const fwdX = Math.sin(agent.yaw), fwdZ = Math.cos(agent.yaw);
+    const cone = agent.hasTarget ? -0.2 : agent.viewCos - agent.alertness * 0.25;
+    const v = this._v;
+    let best = null, bestD = Infinity, near = null, nearD = Infinity;
+    const consider = (ent) => {
+      this.entityChest(ent, v);
+      const dx = v.x - eye.x, dy = v.y - eye.y, dz = v.z - eye.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d < nearD) { nearD = d; near = ent; }
+      if (d > agent.viewRange || d > bestD) return;
+      const dot = (dx * fwdX + dz * fwdZ) / (d || 1);
+      if (dot < cone && d > 4.5 && ent !== agent.target) return;
+      if (phys && !phys.lineOfSight(eye, v, phys.MASK.SIGHT)) return;
+      best = ent;
+      bestD = d;
+    };
+    if (agent.team !== 0) {
+      const p = this.ctx.peek('player');
+      if (p && !p.dead && this.playerActive !== false) consider('player');
+    }
+    for (const o of this.agents) {
+      if (o === agent || !o.alive || o.team === agent.team) continue;
+      consider(o);
+    }
+    if (best) return best;
+    const cur = agent.target;
+    if (cur && (cur === 'player' ? !this.ctx.peek('player')?.dead : cur.alive)) return cur;
+    return near;
+  }
+
+  /** Minimap blips: allies always, enemies only while their rifle is talking. */
+  getHudActors() {
+    const out = this._hud ?? (this._hud = []);
+    out.length = 0;
+    const now = this.ctx.time.elapsed;
+    for (const a of this.agents) {
+      if (!a.alive) continue;
+      const friendly = a.team === 0;
+      if (!friendly && !(now - (a.lastFired ?? -99) < 2.2)) continue;
+      out.push(a);
+      a.friendly = friendly;
+      a.heading = (a.yaw * 180) / Math.PI;
+    }
+    return out;
+  }
+
+  /** Spawn a soldier for `team` near `position`, snapped onto the nav grid. */
+  spawnTeam(team, variant, position, yaw, opts = {}) {
+    const p = position.clone();
+    if (this.grid) {
+      const ci = this.grid.nearest(p.x, p.z, p.y, 6, 1.4);
+      if (ci >= 0) {
+        p.set(this.grid.worldX(ci % this.grid.nx), this.grid.floor[ci], this.grid.worldZ((ci / this.grid.nx) | 0));
+      } else p.y = this.groundAt(p.x, p.z, p.y + 4);
+    }
+    const a = this.spawn(variant, p, yaw, { ...opts, team });
+    a.name = opts.name ?? a.name;
+    if (opts.squad) opts.squad.add(a);
+    return a;
+  }
+
+  /** Remove an agent (body, ragdoll, colliders) from the game for good. */
+  despawn(agent) {
+    const i = this.agents.indexOf(agent);
+    if (i >= 0) this.agents.splice(i, 1);
+    const sq = agent.squad;
+    if (sq) {
+      const j = sq.members.indexOf(agent);
+      if (j >= 0) sq.members.splice(j, 1);
+      if (sq.flanker === agent) sq.flanker = null;
+      sq.peekHolders?.delete?.(agent);
+    }
+    this.cover?.release(agent.id);
+    if (agent.ragdoll) {
+      const k = this.phys?.ragdolls?.indexOf(agent.ragdoll) ?? -1;
+      if (k < 0) agent.ragdoll = null; // already recycled by the solver
+    }
+    agent.dispose();
+  }
+
   createSquad() {
     const s = new Squad(this.rng.fork());
     this.squads.push(s);
@@ -593,6 +710,8 @@ export class AiSystem {
     fe.light = this._flashLight();
     fe.flashScale = 0.8;
     fe.seed = (agent.id * 2654435761 + ctx.time.frame) >>> 0;
+    fe.team = agent.team;
+    agent.lastFired = ctx.time.elapsed;
     ctx.events.emit('weapon:fire', fe);
 
     // ejected case
@@ -611,13 +730,16 @@ export class AiSystem {
         penetration: 0.9,
         maxDist: 200,
         mask: phys.MASK.BULLET,
+        source: agent,
       });
       if (impacts.length) end = impacts[0].point;
     }
     // physics has no player collider, so test the player capsule ourselves.
     // Staged agents shoot for the camera, not for blood: a capture must not be
     // graded through the player's low-health filter.
-    if (!agent.staged?.noDamage) this._testPlayerHit(agent, origin, dir, end);
+    if (!agent.staged?.noDamage && agent.team !== 0 && !this.ctx.peek('player')?.dead) {
+      this._testPlayerHit(agent, origin, dir, end);
+    }
 
     this._tracerFrom.copy(origin);
     if (end) this._tracerTo.copy(end);
@@ -639,6 +761,7 @@ export class AiSystem {
       return;
     }
     const amount = agent.weaponDamage * (miss < 0.16 ? 1.25 : 1);
+    this.lastPlayerHitBy = agent; // read by src/mode when the player goes down
     this._v2.copy(origin);
     // Damage is applied *only* through the event below. `player` listens for
     // `damage:dealt` with itself as the target, so calling applyDamage() here as
@@ -726,7 +849,7 @@ export class AiSystem {
       // Populate the level for normal play. Capture runs stay empty unless a
       // shot asks for a tableau, so nobody's screenshot gets a stray patrol
       // wandering through it.
-      if (!this._navPending && (!ctx.config.deterministic || this.forcePopulate)) this.populate();
+      if (!this._navPending && ctx.config.mode !== 'tdm' && (!ctx.config.deterministic || this.forcePopulate)) this.populate();
     }
 
     // Per-frame A* budget: see requestPath().

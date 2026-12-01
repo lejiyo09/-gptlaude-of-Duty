@@ -180,6 +180,11 @@ export class UiSystem {
       // rounds that connect with the player, which must not draw a hitmarker or
       // a "YOU killed" killfeed row — that arrives as `damage:taken` below.
       if (this._isPlayerTarget(e.target)) return;
+      // Team deathmatch: only the player's own rounds earn a hitmarker, and
+      // shooting a teammate (no friendly fire) earns nothing.
+      const src = e.source;
+      if (src && src !== 'player' && !src.isPlayer) return;
+      if (e.target?.team === 0) return;
       const kind = e.killed ? 'kill' : e.headshot ? 'head' : e.armour ? 'armour' : 'hit';
       this.hitmarker(kind);
       if (e.point) {
@@ -190,15 +195,9 @@ export class UiSystem {
         );
       }
       if (e.killed) {
+        // The killfeed row and the team score belong to the match (src/mode).
         this._lastKillAt = ctx.time.elapsed;
-        this.killfeed.push({
-          attacker: 'YOU',
-          victim: e.target?.name ?? e.name ?? 'ENEMY',
-          headshot: !!e.headshot,
-          mine: true,
-        });
-        this.banner.show('Enemy Eliminated', e.headshot ? '+150 XP · HEADSHOT' : '+100 XP');
-        this.state.scoreUs++;
+        this.banner.show('적 처치', e.headshot ? '+150 XP · 헤드샷' : '+100 XP');
       }
     });
 
@@ -216,14 +215,6 @@ export class UiSystem {
       this.hurt(amount, dx, dz);
     });
 
-    on('actor:death', (e) => {
-      if (ctx.time.elapsed - this._lastKillAt < 0.3) return; // already credited
-      this.killfeed.push({
-        attacker: e?.by?.name ?? 'ENEMY',
-        victim: e?.actor?.name ?? 'OPERATOR',
-        attackerFriendly: false,
-      });
-    });
 
     on('explosion', (e) => {
       if (!e?.position) return;

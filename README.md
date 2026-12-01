@@ -17,6 +17,19 @@ npm run dev          # http://127.0.0.1:5173
 Click the canvas to lock the cursor. WASD move, mouse aim, LMB fire, RMB ADS,
 R reload, Shift sprint, Ctrl crouch, Space jump, Q/E lean, Esc release.
 
+## 팀 데스매치 (TDM)
+
+기본 모드는 **4 대 4 팀 데스매치**예요. 나 + AI 아군 3명(RAVEN, HOUND, GHOST) vs AI 적군 4명.
+
+- 화면을 클릭하면 매치가 시작돼요. **30킬 선취** 또는 **8분** 후 점수가 높은 팀이 승리
+- 죽으면 5초 뒤 아군 기지에서 재배치 (탄약 보충)
+- 아군 머리 위 파란 화살표, 미니맵 파란 점 = 아군 / 빨간 점 = 총을 쏜 적
+- **Tab** 스코어보드 · 아군 사격 피해 없음
+- 그래픽: 4스레드 이하 기기(크롬북)는 자동으로 `low`, 나머지는 `medium`. Esc 메뉴에서 바꾸거나 주소 뒤에 `?q=ultra`
+- 원래 자유 모드: 주소 뒤에 `?mode=free`
+
+GitHub Pages로 배포돼요 (`.github/workflows/pages.yml`, main에 push하면 자동 빌드).
+
 ## What's in it
 
 | subsystem | what it does |

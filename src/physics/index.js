@@ -706,7 +706,11 @@ export class PhysicsSystem {
    * Returns an array of impact records (reused; copy what you keep).
    */
   fireBullet(opts) {
+    // Who fired: carried onto every `damage:dealt` this round produces so the
+    // receiver can apply team rules and credit the kill. Unset = the player.
+    this._shooter = opts.source ?? 'player';
     const n = this.ballistics.fire({ rng: this.rng, ...opts });
+    this._shooter = 'player';
     const res = this._impactResult;
     res.length = 0;
     for (let i = 0; i < n; i++) res.push(this.ballistics.impacts[i]);
@@ -736,6 +740,7 @@ export class PhysicsSystem {
         headshot: hit?.part === 'head',
         killed: false,
         point: p.point,
+        source: this._shooter ?? 'player',
       });
     }
   }

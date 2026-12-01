@@ -291,8 +291,26 @@ export class Agent {
   /* ================================================================== */
 
   _sense(dt) {
-    const player = this.ai.playerPosition(this._v3);
-    if (!player) return;
+    // Team deathmatch: re-pick the target a few times a second, track it in between.
+    this._scanT = (this._scanT ?? 0) - dt;
+    const cur = this.target;
+    const curDead = cur && (cur === 'player' ? this.ctx.peek('player')?.dead : !cur.alive);
+    if (this._scanT <= 0 || !cur || curDead) {
+      this._scanT = 0.22 + this.rng.float() * 0.18;
+      const next = this.ai.acquireTarget(this);
+      if (next !== cur) {
+        this.target = next;
+        this.awareness = Math.min(this.awareness, 0.5);
+        if (curDead) { this.hasTarget = false; this.lastKnownAge = Math.max(this.lastKnownAge, 3); }
+      }
+    }
+    if (!this.target) {
+      this.targetVisible = false;
+      this.awareness = Math.max(0, this.awareness - dt * 0.35);
+      if (this.hasTarget && this.lastKnownAge > 6.5) this.hasTarget = false;
+      return;
+    }
+    const player = this.ai.entityChest(this.target, this._v3);
     const eye = this.eye;
     const to = this._dir.copy(player).sub(eye);
     const dist = to.length();
@@ -316,10 +334,7 @@ export class Agent {
       this.lastKnown.copy(player);
       this.lastKnownAge = 0;
       this.alertness = 1;
-      if (this.awareness >= 1) {
-        this.hasTarget = true;
-        this.target = player;
-      }
+      if (this.awareness >= 1) this.hasTarget = true;
     } else {
       this.awareness = Math.max(0, this.awareness - dt * 0.35);
       if (this.hasTarget && this.lastKnownAge > 6.5) this.hasTarget = false;
@@ -877,7 +892,8 @@ export class Agent {
       actor: this,
       point: hitPoint,
       impulse,
-      headshot: false,
+      headshot: !!this.lastHitHead,
+      by: this.lastAttacker ?? null,
     });
     this.deadTime = 0;
   }

@@ -286,6 +286,15 @@ export class WeaponSystem {
   /*  weapon management                                                     */
   /* ====================================================================== */
 
+  /** Full magazines and reserve for every weapon (respawn). */
+  refill() {
+    for (const st of this.states.values()) {
+      st.mag = st.def.magSize;
+      st.chambered = true;
+      st.reserve = st.def.reserve;
+    }
+  }
+
   setWeapon(id) {
     if (!this.states.has(id) || id === this.activeId || this._switchTo) return false;
     this._switchTo = id;
